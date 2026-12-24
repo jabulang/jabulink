@@ -13,12 +13,13 @@ RUN touch .env && JABU_ENV=production jabu build src/main.jabu
 
 # Só o binário (uns 80 KB) e o que ele precisa pra falar https.
 FROM debian:bookworm-slim
+ARG JABU_VERSION=1.14.0
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/* && useradd --system --no-create-home jabulink
 WORKDIR /app
 COPY --from=build /app/build/main ./jabulink
 COPY --from=build /app/.env ./
 USER jabulink
-ENV JABULINK_PORT=2333
+ENV JABULINK_PORT=2333 JABU_VERSION=${JABU_VERSION}
 EXPOSE 2333 8080
 CMD ["./jabulink"]

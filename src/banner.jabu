@@ -1,0 +1,86 @@
+// The jabuticaba and the versions, shown when the server starts. In a terminal it is drawn
+// line by line with colors; in logs (Discloud, Docker) it comes out plain and at once.
+
+import jabu/env
+import jabu/term
+import jabu/time
+
+// The Jabu that built this. The Dockerfile passes its own in JABU_VERSION.
+const JABU = "1.14.0"
+
+const ART = [
+    "            ,,",
+    "          _/ /",
+    "       .-'  '-.",
+    "     .'  .--.  '.",
+    "    /   (    )   \\",
+    "   |     '--'     |",
+    "   |              |",
+    "    \\            /",
+    "     '.        .'",
+    "       '-....-'"
+]
+
+pub fn show(version: str, name: str, port: int) {
+    let jabu = env.get("JABU_VERSION") ?? JABU
+    let lines = [
+        "",
+        "jabulink  v{version}",
+        "jabu      v{jabu}",
+        "",
+        "desenvolvido por @vinipiresdev",
+        "",
+        "{name} na porta {port}"
+    ]
+    let live = term.is_terminal()
+    print("")
+    for i, line in ART {
+        var right = ""
+        if i >= 2 and i - 2 < lines.length {
+            right = lines[i - 2]
+        }
+        if live {
+            print(paint(i, line) + "   " + label(i - 2, right))
+            time.sleep(45)
+        } else {
+            print(pad(line, 22) + "   " + right)
+        }
+    }
+    print("")
+}
+
+// The leaf green, the fruit purple, with a light spot where the shine is.
+fn paint(i: int, line: str): str {
+    let padded = pad(line, 22)
+    if i <= 1 {
+        return term.color(padded, "#4caf50")
+    }
+    if i == 4 or i == 5 {
+        return term.color(padded, "#b07ce8")
+    }
+    if i >= 8 {
+        return term.color(padded, "#4a1a7a")
+    }
+    return term.color(padded, "#7b2cbf")
+}
+
+fn label(at: int, text: str): str {
+    if at == 1 {
+        return term.bold(term.color(text, "#b07ce8"))
+    }
+    if at == 4 {
+        return term.color(text, "#4caf50")
+    }
+    if at == 6 {
+        return term.dim(text)
+    }
+    return text
+}
+
+fn pad(text: str, width: int): str {
+    var out = text
+    while out.length < width {
+        out = out + " "
+    }
+    return out
+}

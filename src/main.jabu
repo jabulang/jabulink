@@ -6,6 +6,7 @@ import jabu/crypto
 import jabu/http
 import jabu/json
 import jabu/time
+import "banner"
 import "config"
 
 const VERSION = "0.1.0"
@@ -45,7 +46,7 @@ fn main() {
             return problem(404, "Not Found", req.path)
         })
     ]
-    print("jabulink {VERSION} ({settings.name})")
+    banner.show(VERSION, settings.name, settings.port)
     http.serve(settings.port, routes) catch e { print("jabulink: {e}") }
 }
 
