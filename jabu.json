@@ -1,0 +1,8 @@
+{
+  "name": "jabulink",
+  "version": "0.1.0",
+  "main": "src/main.jabu",
+  "scripts": {
+    "start": "jabu run src/main.jabu"
+  }
+}

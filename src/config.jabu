@@ -1,0 +1,28 @@
+// The settings, read from the environment (and from a .env file, when there is one).
+// On Discloud they go in the panel's environment variables or in .env.
+
+import jabu/env
+
+pub struct Config {
+    port: int
+    password: str
+    name: str
+    public: bool    // true when it runs as a site, open to the internet
+}
+
+pub fn load(): Config ! str {
+    env.load(".env") catch e {}
+    let password = env.get("JABULINK_PASSWORD") ?? ""
+    if password.length < 8 {
+        return error("set JABULINK_PASSWORD with at least 8 characters: without it anyone could use the server")
+    }
+    // Discloud gives sites the port in PORT; as a bot it uses JABULINK_PORT or 2333
+    let port_text = env.get("PORT") ?? (env.get("JABULINK_PORT") ?? "2333")
+    let port = port_text.to_int() catch 2333
+    return Config {
+        port: port,
+        password: password,
+        name: env.get("JABULINK_NAME") ?? "jabulink",
+        public: (env.get("JABULINK_PUBLIC") ?? "false") == "true"
+    }
+}

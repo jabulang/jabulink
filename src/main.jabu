@@ -1,0 +1,100 @@
+// Jabulink: an audio server for bots, compatible with the Lavalink v4 API.
+// This first version answers the info routes, so the hosting can be tested.
+// Voice, sources and the WebSocket come with Jabu 1.15 (see ARQUITETURA.md).
+
+import jabu/crypto
+import jabu/http
+import jabu/json
+import jabu/time
+import "config"
+
+const VERSION = "0.1.0"
+
+fn main() {
+    let settings = config.load() catch e {
+        print("jabulink: {e}")
+        return
+    }
+    let started = time.now()
+
+    let routes = [
+        http.limit(120, 60),
+        http.before(fn(req: http.Request): http.Response? {
+            if req.path == "/health" {
+                return none
+            }
+            let given = req.headers.get("authorization") ?? ""
+            if !crypto.equal(given, settings.password) {
+                return problem(401, "Unauthorized", req.path)
+            }
+            return none
+        }),
+        http.get("/health", fn(req: http.Request): http.Response {
+            return http.text(200, "ok")
+        }),
+        http.get("/version", fn(req: http.Request): http.Response {
+            return http.text(200, VERSION)
+        }),
+        http.get("/v4/info", fn(req: http.Request): http.Response {
+            return http.json(200, json.encode(info()))
+        }),
+        http.get("/v4/stats", fn(req: http.Request): http.Response {
+            return http.json(200, json.encode(stats(time.since(started))))
+        }),
+        http.fallback(fn(req: http.Request): http.Response {
+            return problem(404, "Not Found", req.path)
+        })
+    ]
+    print("jabulink {VERSION} ({settings.name})")
+    http.serve(settings.port, routes) catch e { print("jabulink: {e}") }
+}
+
+// An error the way Lavalink clients expect it.
+fn problem(status: int, message: str, path: str): http.Response {
+    var body = json.object()
+    body = body.set("timestamp", json.num(time.now()))
+    body = body.set("status", json.num(status))
+    body = body.set("error", json.str(message))
+    body = body.set("message", json.str(message))
+    body = body.set("path", json.str(path))
+    return http.json(status, json.encode(body))
+}
+
+fn info(): json.Value {
+    let parts = VERSION.split(".")
+    var version = json.object()
+    version = version.set("semver", json.str(VERSION))
+    version = version.set("major", json.num(parts[0].to_int() catch 0))
+    version = version.set("minor", json.num(parts[1].to_int() catch 0))
+    version = version.set("patch", json.num(parts[2].to_int() catch 0))
+    version = version.set("preRelease", json.null())
+    version = version.set("build", json.null())
+    var out = json.object()
+    out = out.set("version", version)
+    out = out.set("buildTime", json.num(0))
+    out = out.set("git", json.object())
+    out = out.set("jvm", json.str("none: Jabu"))
+    out = out.set("lavaplayer", json.str("none"))
+    out = out.set("sourceManagers", json.array())
+    out = out.set("filters", json.array())
+    out = out.set("plugins", json.array())
+    return out
+}
+
+fn stats(uptime: int): json.Value {
+    var memory = json.object()
+    for key in ["free", "used", "allocated", "reservable"] {
+        memory = memory.set(key, json.num(0))
+    }
+    var cpu = json.object()
+    cpu = cpu.set("cores", json.num(1))
+    cpu = cpu.set("systemLoad", json.num(0))
+    cpu = cpu.set("lavalinkLoad", json.num(0))
+    var out = json.object()
+    out = out.set("players", json.num(0))
+    out = out.set("playingPlayers", json.num(0))
+    out = out.set("uptime", json.num(uptime))
+    out = out.set("memory", memory)
+    out = out.set("cpu", cpu)
+    return out
+}
